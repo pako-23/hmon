@@ -10,13 +10,15 @@ SUBDIRS += tests
 endif
 
 if HAVE_CLANG_FORMAT
-format-c:
-	@clang-format -i --style=file:$(top_srcdir)/.clang-format $$(find $(abs_srcdir) -name '*.c' -o -name '*.h')
+format-cc:
+	@for file in $$(find $(abs_srcdir)/src -name '*.cc' -o -name '*.h') $$(find $(abs_srcdir)/tests -name '*.cc' -o -name '*.h'); do \
+		clang-format -i --style=file:$(top_srcdir)/.clang-format $$file; \
+	done
 
-format: format-c
+format: format-cc
 endif
 
-.PHONY: format format-c
+.PHONY: format format-cc
 
 
 .PHONY: clean-gcno clean-gcda \
