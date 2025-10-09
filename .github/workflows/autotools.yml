@@ -71,7 +71,7 @@ jobs:
       working-directory: ${{ steps.strings.outputs.build-output-dir }}
       run: bear -- make
 
-    - name: Compile project
+    - name: Test
       working-directory: ${{ steps.strings.outputs.build-output-dir }}
       run: bear -- make check
 
@@ -119,7 +119,6 @@ jobs:
       uses: actions/download-artifact@v4
       with:
         name: build-artifact-ubuntu-24.04-gcc
-        path: ${{ steps.strings.outputs.build-output-dir }}
 
     - name: Copy compile_commands.json database
       run: |
