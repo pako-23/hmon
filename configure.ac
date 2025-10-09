@@ -54,10 +54,7 @@ AC_ARG_ENABLE([tests],
 
 
 AS_IF([test "$enable_tests" = yes], [
-  PKG_CHECK_MODULES([CHECK], [check >= 0.15.0])
   AC_CONFIG_FILES([tests/Makefile])
-  AC_SUBST([CHECK_CPPFLAGS])
-  AC_SUBST([CHECK_LIBS])
 ])
 AM_CONDITIONAL([ENABLE_TESTS],[test "$enable_tests" = yes])
 
