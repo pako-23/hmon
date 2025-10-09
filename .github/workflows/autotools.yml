@@ -53,11 +53,14 @@ jobs:
         echo "build-output-dir=${{ github.workspace }}/build" >> "$GITHUB_OUTPUT"
 
     - name: Configure
+      env:
+        CC: ${{ matrix.c_compiler }}
+        CXX: ${{ matrix.cpp_compiler }}
       run: |
         ./bootstrap.sh
         mkdir -p ${{ steps.strings.outputs.build-output-dir }}
         cd ${{ steps.strings.outputs.build-output-dir }}
-        CC=${{ matrix.c_compiler }} CXX=${{ matrix.cpp_compiler }} ../configure
+        ../configure
 
     - name: Compile project
       run: cd ${{ steps.strings.outputs.build-output-dir }} && make
@@ -66,7 +69,27 @@ jobs:
       uses: actions/upload-artifact@v4
       with:
         name: build-artifact-${{ matrix.os }}-${{ matrix.c_compiler }}
-        path: ${{ github.workspace }}
+        path: |
+          ${{ steps.strings.outputs.build-output-dir }}
+          Makefile.in
+          **/Makefile.in
+          aclocal.m4
+          ar-lib
+          autom4te.cache/
+          compile
+          config.guess
+          config.sub
+          configure
+          depcomp
+          install-sh
+          ltmain.sh
+          m4/libtool.m4
+          m4/ltoptions.m4
+          m4/ltsugar.m4
+          m4/ltversion.m4
+          m4/lt~obsolete.m4
+          missing
+          test-driver
         retention-days: 1
 
   test:
@@ -82,7 +105,6 @@ jobs:
       uses: actions/download-artifact@v4
       with:
         name: build-artifact-${{ matrix.os }}-${{ matrix.c_compiler }}
-        path: ${{ github.workspace }}
 
     - name: Set reusable strings
       id: strings
@@ -92,10 +114,10 @@ jobs:
 
     - name: Test
       working-directory: ${{ steps.strings.outputs.build-output-dir }}
+      env:
+        CC: ${{ matrix.c_compiler }}
+        CXX: ${{ matrix.cpp_compiler }}
       run: |
-        ls
-        ls ..
-        ls ../googletest/
         make check
 
   # lint:
