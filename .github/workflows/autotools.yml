@@ -120,10 +120,7 @@ jobs:
       with:
         name: build-artifact-ubuntu-24.04-gcc
 
-    - name: Copy compile_commands.json database
-      run: |
-        cp ${{ steps.strings.outputs.build-output-dir }}/compile_commands.json .
-
     - name: Run clang-tidy
+      working-directory: ${{ steps.strings.outputs.build-output-dir }}
       run: |
-        clang-tidy --config-file=.clang-tidy $(find src -name '*.cc' -o -name '*.h') $(find tests -name '*.cc')
+        clang-tidy --config-file=.clang-tidy $(find ${{ github.workspace }}/src -name '*.cc' -o -name '*.h') $(find ${{ github.workspace }}/tests -name '*.cc')
