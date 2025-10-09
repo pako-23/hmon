@@ -123,4 +123,6 @@ jobs:
     - name: Run clang-tidy
       working-directory: ${{ steps.strings.outputs.build-output-dir }}
       run: |
-        clang-tidy --config-file=.clang-tidy $(find ${{ github.workspace }}/src -name '*.cc' -o -name '*.h') $(find ${{ github.workspace }}/tests -name '*.cc')
+        clang-tidy --config-file=${{ github.workspace }}/.clang-tidy \
+           $(find ${{ github.workspace }}/src -name '*.cc' -o -name '*.h') \
+           $(find ${{ github.workspace }}/tests -name '*.cc')
