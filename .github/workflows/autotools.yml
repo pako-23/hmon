@@ -123,8 +123,9 @@ jobs:
         name: build-artifact-ubuntu-24.04-clang
 
     - name: Run clang-tidy
-      working-directory: ${{ steps.strings.outputs.build-output-dir }}
+      working-directory: ${{ github.workspace }}
       run: |
-        clang-tidy --config-file=${{ github.workspace }}/.clang-tidy \
-           $(find ${{ github.workspace }}/src -name '*.cc' -o -name '*.h') \
-           $(find ${{ github.workspace }}/tests -name '*.cc')
+        cp ${{ steps.strings.outputs.build-output-dir }}/compile_commands.json .
+        clang-tidy --config-file=.clang-tidy \
+           $(find src -name '*.cc' -o -name '*.h') \
+           $(find tests -name '*.cc')
