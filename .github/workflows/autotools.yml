@@ -64,7 +64,7 @@ jobs:
       uses: actions/upload-artifact@v4
       with:
         name: build-artifact-${{ matrix.os }}-${{ matrix.c_compiler }}
-        path: ${{ steps.strings.outputs.build-output-dir }}
+        path: ${{ github.workspace }}
         retention-days: 1
 
   test:
@@ -76,19 +76,17 @@ jobs:
       matrix: *matrix
 
     steps:
-    - uses: actions/checkout@v4
+    - name: Download workspace directory
+      uses: actions/download-artifact@v4
+      with:
+        name: build-artifact-${{ matrix.os }}-${{ matrix.c_compiler }}
+        path: ${{ github.workspace }}
 
     - name: Set reusable strings
       id: strings
       shell: bash
       run: |
         echo "build-output-dir=${{ github.workspace }}/build" >> "$GITHUB_OUTPUT"
-
-    - name: Download build directory
-      uses: actions/download-artifact@v4
-      with:
-        name: build-artifact-${{ matrix.os }}-${{ matrix.c_compiler }}
-        path: ${{ steps.strings.outputs.build-output-dir }}
 
     - name: Test
       working-directory: ${{ steps.strings.outputs.build-output-dir }}
