@@ -24,7 +24,7 @@ jobs:
           fi
         done
 
-  build:
+  test:
     needs: [format]
     runs-on: ${{ matrix.os }}
 
@@ -52,6 +52,11 @@ jobs:
       run: |
         echo "build-output-dir=${{ github.workspace }}/build" >> "$GITHUB_OUTPUT"
 
+    - name: Setup bear
+      run: |
+        sudo apt-get update
+        sudo apt-get install bear
+
     - name: Configure
       env:
         CC: ${{ matrix.c_compiler }}
@@ -66,11 +71,15 @@ jobs:
       working-directory: ${{ steps.strings.outputs.build-output-dir }}
       run: bear -- make
 
+    - name: Compile project
+      working-directory: ${{ steps.strings.outputs.build-output-dir }}
+      run: bear -- make check
+
     - name: Archive build directory
       uses: actions/upload-artifact@v4
       with:
         name: build-artifact-${{ matrix.os }}-${{ matrix.c_compiler }}
-        path: &build-artifacts |
+        path: |
           ${{ steps.strings.outputs.build-output-dir }}
           Makefile.in
           **/Makefile.in
@@ -91,45 +100,6 @@ jobs:
           m4/lt~obsolete.m4
           missing
           test-driver
-        retention-days: 1
-
-  test:
-    needs: [build]
-    runs-on: ${{ matrix.os }}
-
-    strategy:
-      fail-fast: true
-      matrix: *matrix
-
-    steps:
-    - uses: actions/checkout@v5
-      with:
-        submodules: recursive
-
-    - name: Download workspace directory
-      uses: actions/download-artifact@v4
-      with:
-        name: build-artifact-${{ matrix.os }}-${{ matrix.c_compiler }}
-
-    - name: Set reusable strings
-      id: strings
-      shell: bash
-      run: |
-        echo "build-output-dir=${{ github.workspace }}/build" >> "$GITHUB_OUTPUT"
-
-    - name: Test
-      working-directory: ${{ steps.strings.outputs.build-output-dir }}
-      env:
-        CC: ${{ matrix.c_compiler }}
-        CXX: ${{ matrix.cpp_compiler }}
-      run: |
-        bear -- make check
-
-    - name: Archive build directory
-      uses: actions/upload-artifact@v4
-      with:
-        name: build-artifact-${{ matrix.os }}-${{ matrix.c_compiler }}
-        path: *build-artifacts
         retention-days: 1
 
   lint:
