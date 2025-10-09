@@ -63,13 +63,14 @@ jobs:
         ../configure
 
     - name: Compile project
-      run: cd ${{ steps.strings.outputs.build-output-dir }} && make
+      working-directory: ${{ steps.strings.outputs.build-output-dir }}
+      run: bear -- make
 
     - name: Archive build directory
       uses: actions/upload-artifact@v4
       with:
         name: build-artifact-${{ matrix.os }}-${{ matrix.c_compiler }}
-        path: |
+        path: &build-artifacts |
           ${{ steps.strings.outputs.build-output-dir }}
           Makefile.in
           **/Makefile.in
@@ -122,31 +123,38 @@ jobs:
         CC: ${{ matrix.c_compiler }}
         CXX: ${{ matrix.cpp_compiler }}
       run: |
-        make check
+        bear -- make check
 
-  # lint:
-  #   needs: [build]
-  #   runs-on: ubuntu-24.04
+    - name: Archive build directory
+      uses: actions/upload-artifact@v4
+      with:
+        name: build-artifact-${{ matrix.os }}-${{ matrix.c_compiler }}
+        path: *build-artifacts
+        retention-days: 1
 
-  #   steps:
-  #   - uses: actions/checkout@v4
+  lint:
+    needs: [test]
+    runs-on: ubuntu-24.04
 
-  #   - name: Set reusable strings
-  #     id: strings
-  #     shell: bash
-  #     run: |
-  #       echo "build-output-dir=${{ github.workspace }}/build" >> "$GITHUB_OUTPUT"
+    steps:
+    - uses: actions/checkout@v4
 
-  #   - name: Download build directory
-  #     uses: actions/download-artifact@v4
-  #     with:
-  #       name: build-artifact-ubuntu-24.04-g++
-  #       path: ${{ steps.strings.outputs.build-output-dir }}
+    - name: Set reusable strings
+      id: strings
+      shell: bash
+      run: |
+        echo "build-output-dir=${{ github.workspace }}/build" >> "$GITHUB_OUTPUT"
 
-  #   - name: Copy compile_commands.json database
-  #     run: |
-  #       cp ${{ steps.strings.outputs.build-output-dir }}/compile_commands.json .
+    - name: Download build directory
+      uses: actions/download-artifact@v4
+      with:
+        name: build-artifact-ubuntu-24.04-gcc
+        path: ${{ steps.strings.outputs.build-output-dir }}
 
-  #   - name: Run clang-tidy
-  #     run: |
-  #       clang-tidy --config-file=.clang-tidy $(find src -name '*.c' -o -name '*.h') $(find src -name '*.cc')
+    - name: Copy compile_commands.json database
+      run: |
+        cp ${{ steps.strings.outputs.build-output-dir }}/compile_commands.json .
+
+    - name: Run clang-tidy
+      run: |
+        clang-tidy --config-file=.clang-tidy $(find src -name '*.cc' -o -name '*.h') $(find tests -name '*.cc')
