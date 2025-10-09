@@ -32,7 +32,7 @@ jobs:
       fail-fast: false
       matrix: &matrix
         os: [ubuntu-24.04]
-        cc_compiler: [gcc, clang]
+        c_compiler: [gcc, clang]
         include:
         - os: ubuntu-24.04
           c_compiler: gcc
@@ -87,7 +87,7 @@ jobs:
     - name: Download build directory
       uses: actions/download-artifact@v4
       with:
-        name: build-artifact-${{ matrix.os }}-${{ matrix.c_compiler }}-${{ matrix.build_type }}
+        name: build-artifact-${{ matrix.os }}-${{ matrix.c_compiler }}
         path: ${{ steps.strings.outputs.build-output-dir }}
 
     - name: Test
