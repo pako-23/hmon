@@ -54,6 +54,7 @@ jobs:
 
     - name: Configure
       run: |
+        ls googletest/
         ./bootstrap.sh
         mkdir -p ${{ steps.strings.outputs.build-output-dir }}
         cd ${{ steps.strings.outputs.build-output-dir }}
