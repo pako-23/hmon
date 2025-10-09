@@ -119,12 +119,12 @@ jobs:
     - name: Download build directory
       uses: actions/download-artifact@v4
       with:
-        name: build-artifact-ubuntu-24.04-gcc
+        name: build-artifact-ubuntu-24.04-clang
 
     - name: Run clang-tidy
       working-directory: ${{ steps.strings.outputs.build-output-dir }}
       run: |
-        pwd
+        cat compile_commands.json
         clang-tidy --config-file=${{ github.workspace }}/.clang-tidy \
            $(find ${{ github.workspace }}/src -name '*.cc' -o -name '*.h') \
            $(find ${{ github.workspace }}/tests -name '*.cc')
