@@ -62,6 +62,7 @@ jobs:
         CC: ${{ matrix.c_compiler }}
         CXX: ${{ matrix.cpp_compiler }}
       run: |
+        pwd
         ./bootstrap.sh
         mkdir -p ${{ steps.strings.outputs.build-output-dir }}
         cd ${{ steps.strings.outputs.build-output-dir }}
@@ -123,6 +124,7 @@ jobs:
     - name: Run clang-tidy
       working-directory: ${{ steps.strings.outputs.build-output-dir }}
       run: |
+        pwd
         clang-tidy --config-file=${{ github.workspace }}/.clang-tidy \
            $(find ${{ github.workspace }}/src -name '*.cc' -o -name '*.h') \
            $(find ${{ github.workspace }}/tests -name '*.cc')
