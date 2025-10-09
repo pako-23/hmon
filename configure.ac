@@ -59,6 +59,9 @@ AS_IF([test "$enable_tests" = yes], [
 AM_CONDITIONAL([ENABLE_TESTS],[test "$enable_tests" = yes])
 
 AX_VALGRIND_CHECK
+AX_PTHREAD([],[
+  AC_MSG_ERROR([pthread was not found.])
+])
 
 LT_INIT
 
