@@ -1,0 +1,2 @@
+option('use_system_libbpf', type: 'boolean', value: true, description: 'Use system libbpf if available')
+
