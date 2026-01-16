@@ -14,12 +14,10 @@ static void SignalHandler(int sig) {
   running = false;
 }
 
-// convert syscall_event_t to Event
 static Event EventFromSyscall(const syscall_event_t* e) {
   Event event;
 
   switch (e->syscall) {
-    // process/execution 
     case SYSCALL_EXECVE:
       event.identifier = "execve";
       event.SetArg("filename", std::string(e->execve_data.filename));
@@ -64,7 +62,6 @@ static Event EventFromSyscall(const syscall_event_t* e) {
       event.SetArg("arg2", static_cast<int64_t>(e->prctl_data.arg2));
       break;
 
-      // privilege/identity
     case SYSCALL_SETUID:
       event.identifier = "setuid";
       event.SetArg("uid", static_cast<int64_t>(e->setuid_data.uid));
@@ -122,7 +119,6 @@ static Event EventFromSyscall(const syscall_event_t* e) {
       event.SetArg("target_pid", static_cast<int64_t>(e->capset_data.target_pid));
       break;
 
-      // filesystem permissions
     case SYSCALL_CHMOD:
       event.identifier = "chmod";
       event.SetArg("path", std::string(e->chmod_data.path));
@@ -171,7 +167,6 @@ static Event EventFromSyscall(const syscall_event_t* e) {
       event.SetArg("group", static_cast<int64_t>(e->lchown_data.group));
       break;
 
-      // filesystem mount
     case SYSCALL_MOUNT:
       event.identifier = "mount";
       event.SetArg("source", std::string(e->mount_data.source));
@@ -197,7 +192,6 @@ static Event EventFromSyscall(const syscall_event_t* e) {
       event.SetArg("path", std::string(e->chroot_data.path));
       break;
 
-      // filesystem creation/deletion
     case SYSCALL_MKNOD:
       event.identifier = "mknod";
       event.SetArg("path", std::string(e->mknod_data.path));
@@ -280,7 +274,6 @@ static Event EventFromSyscall(const syscall_event_t* e) {
       event.SetArg("flags", static_cast<int64_t>(e->renameat2_data.flags));
       break;
 
-      // kernel
     case SYSCALL_INIT_MODULE:
       event.identifier = "init_module";
       event.SetArg("len", static_cast<int64_t>(e->init_module_data.len));
@@ -348,7 +341,6 @@ static Event EventFromSyscall(const syscall_event_t* e) {
       event.SetArg("flags", static_cast<int64_t>(e->perf_event_open_data.flags));
       break;
 
-      // signals 
     case SYSCALL_KILL:
       event.identifier = "kill";
       event.SetArg("target_pid", static_cast<int64_t>(e->kill_data.target_pid));
@@ -368,7 +360,6 @@ static Event EventFromSyscall(const syscall_event_t* e) {
       event.SetArg("sig", static_cast<int64_t>(e->tgkill_data.sig));
       break;
 
-      // namespace
     case SYSCALL_UNSHARE:
       event.identifier = "unshare";
       event.SetArg("flags", static_cast<int64_t>(e->unshare_data.flags));
@@ -380,7 +371,6 @@ static Event EventFromSyscall(const syscall_event_t* e) {
       event.SetArg("nstype", static_cast<int64_t>(e->setns_data.nstype));
       break;
 
-      // memory 
     case SYSCALL_MEMFD_CREATE:
       event.identifier = "memfd_create";
       event.SetArg("name", std::string(e->memfd_create_data.name));
@@ -399,7 +389,6 @@ static Event EventFromSyscall(const syscall_event_t* e) {
       break;
   }
 
-  // common fields
   event.SetArg("pid", static_cast<int64_t>(e->pid));
   event.SetArg("ppid", static_cast<int64_t>(e->ppid));
   event.SetArg("uid", static_cast<int64_t>(e->uid));
@@ -409,8 +398,27 @@ static Event EventFromSyscall(const syscall_event_t* e) {
   return event;
 }
 
-// pointer for the ruleset callback
 static RuleSet* gRuleSet = nullptr;
+
+static std::string SubstituteVars(const std::string& cmd, const syscall_event_t* e) {
+  std::string result = cmd;
+
+  auto replaceAll = [&result](const std::string& from, const std::string& to) {
+    size_t pos = 0;
+    while ((pos = result.find(from, pos)) != std::string::npos) {
+      result.replace(pos, from.length(), to);
+      pos += to.length();
+    }
+  };
+
+  replaceAll("{pid}", std::to_string(e->pid));
+  replaceAll("{ppid}", std::to_string(e->ppid));
+  replaceAll("{uid}", std::to_string(e->uid));
+  replaceAll("{gid}", std::to_string(e->gid));
+  replaceAll("{comm}", std::string(e->comm));
+
+  return result;
+}
 
 static int HandleEvent(void* ctx, void* data, size_t dataSize) {
   (void)ctx;
@@ -435,8 +443,9 @@ static int HandleEvent(void* ctx, void* data, size_t dataSize) {
           bpfEvent->uid,
           bpfEvent->gid);
     } else if (rule->action.type == ActionType::Shell) {
-      Logger::Instance().Info("Executing: %s", rule->action.command.c_str());
-      int ret = system(rule->action.command.c_str());
+      std::string cmd = SubstituteVars(rule->action.command, bpfEvent);
+      Logger::Instance().Info("Executing: %s", cmd.c_str());
+      int ret = system(cmd.c_str());
       if (ret != 0) {
         Logger::Instance().Warning("Shell command returned %d", ret);
       }
@@ -487,7 +496,6 @@ int main(int argc, char* argv[]) {
     Logger::Instance().SetLogFile(logPath);
   }
 
-  // load rules
   RuleSet ruleSet;
   gRuleSet = &ruleSet;
   FILE* f = fopen(rulesPath.c_str(), "r");
@@ -512,7 +520,6 @@ int main(int argc, char* argv[]) {
 
   Logger::Instance().Info("Loaded %zu rules from %s", ruleSet.RuleCount(), rulesPath.c_str());
 
-  // load and attach bpf program
   struct syscall_event_bpf* skel = syscall_event_bpf__open_and_load();
   if (!skel) {
     Logger::Instance().Error("Failed to open and load BPF skeleton");
@@ -528,7 +535,6 @@ int main(int argc, char* argv[]) {
 
   Logger::Instance().Info("BPF program attached successfully");
 
-  // setup ringbuffer
   struct ring_buffer* rb = ring_buffer__new(
       bpf_map__fd(skel->maps.rb),
       HandleEvent,
